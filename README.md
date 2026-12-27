@@ -23,11 +23,9 @@ Add the repository to the project's `composer.json`:
 
 ```json
 "repositories": [
-    { "type": "git", "url": "git@github.com:Provision-Iraq/laravel-cloudflare-blocker.git" }
+    { "type": "git", "url": "https://github.com/Provision-Iraq/laravel-cloudflare-blocker.git" }
 ]
 ```
-
-The repository is private, so your machine and the server each need an SSH key that can read it. On the server, use a read-only deploy key. Keep the type `git`: with `vcs`, Composer downloads from the GitHub API and needs a token.
 
 ```bash
 composer require "provision-iraq/laravel-cloudflare-blocker:^1.0"
@@ -46,7 +44,7 @@ CLOUDFLARE_ACCOUNT_ID=
 CLOUDFLARE_BLOCKED_IPS_LIST_ID=
 ```
 
-The project must also have `TrustProxies` configured for Cloudflare, so `$request->ip()` is the visitor's IP.
+The project must also have `TrustProxies` configured for Cloudflare, so `$request->ip()` is the visitor's IP. Trust only your real proxies, never `*`: otherwise a visitor can fake their IP and get someone else blocked.
 
 ## Sync
 
@@ -121,3 +119,7 @@ Private networks are never blocked, even when `never_block` is empty.
 ## Several projects, one list
 
 Projects on the same Cloudflare account can share one list. Each project removes only the items that carry its own name, so give every project a different `CLOUDFLARE_BLOCKER_PROJECT`. An IP blocked by one project is blocked on every domain that uses the rule.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
