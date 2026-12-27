@@ -1,0 +1,25 @@
+{
+    "name": "provision-iraq/laravel-cloudflare-blocker",
+    "description": "Block IP addresses at Cloudflare from any Laravel project.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.5",
+        "laravel/framework": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "ProvisionIraq\\CloudflareBlocker\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "ProvisionIraq\\CloudflareBlocker\\CloudflareBlockerServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
