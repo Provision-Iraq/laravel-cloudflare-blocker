@@ -23,7 +23,7 @@ Add the repository to the project's `composer.json`:
 
 ```json
 "repositories": [
-    { "type": "vcs", "url": "git@github.com:provision-iraq/laravel-cloudflare-blocker.git" }
+    { "type": "vcs", "url": "git@github.com:Provision-Iraq/laravel-cloudflare-blocker.git" }
 ]
 ```
 
