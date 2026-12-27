@@ -23,11 +23,11 @@ Add the repository to the project's `composer.json`:
 
 ```json
 "repositories": [
-    { "type": "vcs", "url": "git@github.com:Provision-Iraq/laravel-cloudflare-blocker.git" }
+    { "type": "git", "url": "git@github.com:Provision-Iraq/laravel-cloudflare-blocker.git" }
 ]
 ```
 
-The repository is private, so your machine and the server each need an SSH key that can read it. On the server, use a read-only deploy key.
+The repository is private, so your machine and the server each need an SSH key that can read it. On the server, use a read-only deploy key. Keep the type `git`: with `vcs`, Composer downloads from the GitHub API and needs a token.
 
 ```bash
 composer require "provision-iraq/laravel-cloudflare-blocker:^1.0"
