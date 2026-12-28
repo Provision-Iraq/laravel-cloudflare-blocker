@@ -2,10 +2,10 @@
 
 Block IP addresses at Cloudflare from any Laravel project.
 
-Requires PHP 8.5 and Laravel 13.
+Requires PHP 8.4 or later and Laravel 13.
 
 ```
-Facade or scanner middleware -> blocked_ips table -> cloudflare-blocker:sync -> Cloudflare IP list -> WAF rule
+Facade or optional scanner middleware -> blocked_ips table -> cloudflare-blocker:sync -> Cloudflare IP list -> WAF rule
 ```
 
 A block ends by itself after `block_hours`, or at the time you choose. `unblock()` ends it earlier.
@@ -28,12 +28,20 @@ Add the repository to the project's `composer.json`:
 ```
 
 ```bash
-composer require "provision-iraq/laravel-cloudflare-blocker:^1.0"
+composer require "provision-iraq/laravel-cloudflare-blocker:^2.0"
+```
+
+Publish the config and the migration, then create the table:
+
+```bash
+php artisan vendor:publish --tag=cloudflare-blocker
 ```
 
 ```bash
 php artisan migrate
 ```
+
+To publish only one of them, use the tag `cloudflare-blocker-config` or `cloudflare-blocker-migrations`.
 
 Add to `.env`:
 
@@ -46,9 +54,13 @@ CLOUDFLARE_BLOCKED_IPS_LIST_ID=
 
 The project must also have `TrustProxies` configured for Cloudflare, so `$request->ip()` is the visitor's IP. Trust only your real proxies, never `*`: otherwise a visitor can fake their IP and get someone else blocked.
 
+Nothing else is turned on for you. Schedule the [sync](#sync), and add the [scanner middleware](#scanner-paths) if you want it.
+
+Coming from version 1? Read [UPGRADE.md](UPGRADE.md).
+
 ## Sync
 
-The package only registers this command. It never runs by itself:
+This command never runs by itself:
 
 ```bash
 php artisan cloudflare-blocker:sync
@@ -63,6 +75,8 @@ To run it every minute, add it to the project's `bootstrap/app.php`:
     $schedule->command('cloudflare-blocker:sync')->everyMinute()->withoutOverlapping();
 })
 ```
+
+If Cloudflare refuses the update, the command fails and shows the reason. Cloudflare runs one update per account at a time, so the command waits and tries again for about 15 seconds when another project is syncing.
 
 Laravel's scheduler must be running from cron: `* * * * * cd /path/to/project && php artisan schedule:run`
 
@@ -98,13 +112,25 @@ if (! Auth::attempt($credentials)) {
 
 ## Scanner paths
 
-Any request to a path in `scanner_paths`, such as `/.env` or `/wp-login.php`, gets a 404 and its IP is blocked. Set `scanner_paths` to an empty array to turn this off.
+This is off until you add the middleware to the project's `bootstrap/app.php`:
+
+```php
+use ProvisionIraq\CloudflareBlocker\Middleware\BlockScannerPaths;
+
+->withMiddleware(function (Middleware $middleware): void {
+    $middleware->append(BlockScannerPaths::class);
+})
+```
+
+Any request to a path in `scanner_paths`, such as `/.env` or `/wp-login.php`, then gets a 404 and its IP is blocked. Run the migration first.
+
+Add it with `append()`, not to a route or a group: these paths have no route, so a route middleware never sees them.
+
+A visitor sent by a link or an image on another site gets the 404 but is not blocked, so nobody can get your visitors blocked that way.
 
 ## Configuration
 
-```bash
-php artisan vendor:publish --tag=cloudflare-blocker-config
-```
+These settings are in `config/cloudflare-blocker.php`:
 
 | Key | Meaning |
 |---|---|
@@ -112,13 +138,27 @@ php artisan vendor:publish --tag=cloudflare-blocker-config
 | `block_hours` | How long a block lasts when `until` is not given. |
 | `max_items` | Most IPs this project sends. Those that end last are kept. Cloudflare allows 10,000 per account on the Free, Pro and Business plans. |
 | `never_block` | IPs or ranges that are never blocked. Add your office here, and keep the Cloudflare ranges it already has. |
-| `scanner_paths` | Paths that block the visitor. |
+| `scanner_paths` | Paths that block the visitor when the scanner middleware is on. |
 
 Private networks are never blocked, even when `never_block` is empty.
 
 ## Several projects, one list
 
 Projects on the same Cloudflare account can share one list. Each project removes only the items that carry its own name, so give every project a different `CLOUDFLARE_BLOCKER_PROJECT`. An IP blocked by one project is blocked on every domain that uses the rule.
+
+## Development
+
+```bash
+composer install
+```
+
+```bash
+composer test
+```
+
+This checks the code style with Pint, runs PHPStan, and runs the Pest tests. The tests never call Cloudflare.
+
+Changes are listed in [CHANGELOG.md](CHANGELOG.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## License
 

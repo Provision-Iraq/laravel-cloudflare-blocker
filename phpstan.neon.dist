@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    phpVersion:
+        min: 80400
+        max: 80599
+    paths:
+        - src
+        - config
+        - database
+    configDirectories:
+        - config
+    tmpDir: build/phpstan

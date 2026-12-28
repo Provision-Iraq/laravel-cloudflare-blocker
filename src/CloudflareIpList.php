@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace ProvisionIraq\CloudflareBlocker;
 
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use ProvisionIraq\CloudflareBlocker\Exceptions\CloudflareOperationFailed;
 use RuntimeException;
+use Throwable;
 
 final readonly class CloudflareIpList
 {
@@ -37,7 +40,7 @@ final readonly class CloudflareIpList
      */
     public function add(Collection $items): void
     {
-        $this->waitFor($this->client()->withBody($items->values()->toJson())->post($this->path()));
+        $this->waitFor($this->writer()->withBody($items->values()->toJson())->post($this->path()));
     }
 
     /**
@@ -45,23 +48,37 @@ final readonly class CloudflareIpList
      */
     public function remove(Collection $items): void
     {
-        $this->waitFor($this->client()->delete($this->path(), ['items' => $items->values()->all()]));
+        $this->waitFor($this->writer()->delete($this->path(), ['items' => $items->values()->all()]));
     }
 
     private function waitFor(Response $response): void
     {
         $operation = 'bulk_operations/'.$response->fluent('result')->string('operation_id');
 
-        retry(10, fn () => throw_if(
-            $this->client()->get($operation)->json('result.status') !== 'completed',
-            RuntimeException::class,
-            'Cloudflare did not confirm the update. Run the sync again.',
-        ), 1000);
+        retry(10, function () use ($operation): void {
+            $result = $this->client()->get($operation)->fluent('result');
+            $status = $result->string('status')->value();
+
+            throw_if($status === 'failed', CloudflareOperationFailed::because($result->string('error')->value()));
+            throw_if($status !== 'completed', RuntimeException::class, 'Cloudflare did not confirm the update in time. Run the sync again.');
+        }, 1000, static fn (Throwable $e): bool => ! $e instanceof CloudflareOperationFailed);
     }
 
     private function path(): string
     {
         return config()->string('cloudflare-blocker.list_id').'/items';
+    }
+
+    /**
+     * Cloudflare runs one bulk operation per account at a time and answers 429 while another
+     * one is pending, such as the sync of another project.
+     */
+    private function writer(): PendingRequest
+    {
+        return $this->client()->retry(
+            [1000, 2000, 3000, 5000, 5000],
+            when: static fn (Throwable $e): bool => $e instanceof RequestException && $e->response->status() === 429,
+        );
     }
 
     private function client(): PendingRequest

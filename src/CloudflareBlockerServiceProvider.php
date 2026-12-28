@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace ProvisionIraq\CloudflareBlocker;
 
-use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use ProvisionIraq\CloudflareBlocker\Commands\SyncBlockedIps;
-use ProvisionIraq\CloudflareBlocker\Middleware\BlockScannerPaths;
 
 final class CloudflareBlockerServiceProvider extends ServiceProvider
 {
@@ -20,14 +18,19 @@ final class CloudflareBlockerServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        // Registered outside the console too, so Artisan::call() works from a request.
+        $this->commands([SyncBlockedIps::class]);
+
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
 
         $this->publishes([
             __DIR__.'/../config/cloudflare-blocker.php' => config_path('cloudflare-blocker.php'),
-        ], 'cloudflare-blocker-config');
+        ], ['cloudflare-blocker', 'cloudflare-blocker-config']);
 
-        $this->commands([SyncBlockedIps::class]);
-
-        $this->app->make(Kernel::class)->pushMiddleware(BlockScannerPaths::class);
+        $this->publishesMigrations([
+            __DIR__.'/../database/migrations' => database_path('migrations'),
+        ], ['cloudflare-blocker', 'cloudflare-blocker-migrations']);
     }
 }

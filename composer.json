@@ -1,25 +1,76 @@
 {
     "name": "provision-iraq/laravel-cloudflare-blocker",
     "description": "Block IP addresses at Cloudflare from any Laravel project.",
-    "type": "library",
+    "keywords": [
+        "laravel",
+        "cloudflare",
+        "firewall",
+        "waf",
+        "ip-blocker",
+        "security"
+    ],
+    "homepage": "https://github.com/Provision-Iraq/laravel-cloudflare-blocker",
     "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Provision Iraq",
+            "homepage": "https://github.com/Provision-Iraq"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/Provision-Iraq/laravel-cloudflare-blocker/issues",
+        "source": "https://github.com/Provision-Iraq/laravel-cloudflare-blocker"
+    },
     "require": {
-        "php": "^8.5",
+        "php": "^8.4",
         "laravel/framework": "^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.9",
+        "laravel/pint": "^1.29",
+        "orchestra/testbench": "^11.0",
+        "pestphp/pest": "^4.6||^5.0",
+        "pestphp/pest-plugin-laravel": "^4.1||^5.0"
     },
     "autoload": {
         "psr-4": {
             "ProvisionIraq\\CloudflareBlocker\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "ProvisionIraq\\CloudflareBlocker\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": "@php vendor/bin/testbench package:discover --ansi",
+        "lint": "vendor/bin/pint",
+        "lint:check": "vendor/bin/pint --test",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=1G",
+        "test:unit": "vendor/bin/pest",
+        "test": [
+            "@lint:check",
+            "@analyse",
+            "@test:unit"
+        ]
+    },
     "extra": {
         "laravel": {
             "providers": [
                 "ProvisionIraq\\CloudflareBlocker\\CloudflareBlockerServiceProvider"
-            ]
+            ],
+            "aliases": {
+                "CloudflareBlocker": "ProvisionIraq\\CloudflareBlocker\\Facades\\CloudflareBlocker"
+            }
         }
     },
     "config": {
-        "sort-packages": true
-    }
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }

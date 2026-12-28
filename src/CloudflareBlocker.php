@@ -12,6 +12,8 @@ use Symfony\Component\HttpFoundation\IpUtils;
 
 final readonly class CloudflareBlocker
 {
+    private const string MAPPED_IPV4_PREFIX = "\0\0\0\0\0\0\0\0\0\0\xff\xff";
+
     public function block(string $ip, ?CarbonInterface $until = null): bool
     {
         $address = $this->address($ip);
@@ -43,11 +45,18 @@ final readonly class CloudflareBlocker
 
     private function address(string $ip): string
     {
-        $ip = Str::chopStart($ip, '::ffff:');
+        $packed = filter_var($ip, FILTER_VALIDATE_IP) === false ? false : inet_pton($ip);
 
-        throw_if(filter_var($ip, FILTER_VALIDATE_IP) === false, InvalidArgumentException::class, "Invalid IP address: {$ip}");
+        throw_if($packed === false, InvalidArgumentException::class, "Invalid IP address: {$ip}");
 
-        return str_contains($ip, ':') ? IpUtils::anonymize($ip).'/64' : $ip;
+        // An IPv4 visitor can arrive as IPv6, such as ::ffff:203.0.113.10 or ::ffff:cb00:710a.
+        if (str_starts_with($packed, self::MAPPED_IPV4_PREFIX)) {
+            $packed = substr($packed, strlen(self::MAPPED_IPV4_PREFIX));
+        }
+
+        $address = (string) inet_ntop($packed);
+
+        return str_contains($address, ':') ? IpUtils::anonymize($address).'/64' : $address;
     }
 
     private function isProtected(string $address): bool

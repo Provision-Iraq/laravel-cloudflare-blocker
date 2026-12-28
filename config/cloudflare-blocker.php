@@ -57,9 +57,10 @@ return [
         '2c0f:f248::/32',
     ],
 
-    // Paths your project never uses but scanners ask for. A request to any of them
+    // Paths your project never uses but scanners ask for. Used only when you add the
+    // BlockScannerPaths middleware to bootstrap/app.php: a request to any of them then
     // gets a 404 and its IP is blocked. Write them without a leading slash; * matches
-    // anything. An empty array turns this off.
+    // anything.
     'scanner_paths' => [
         '.env*',
         '.git/*',
