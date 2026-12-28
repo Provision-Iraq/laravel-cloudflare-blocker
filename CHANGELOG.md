@@ -2,9 +2,14 @@
 
 All notable changes to this package are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
-## 2.0.0 - 2026-12-28
+## Unreleased
 
-See [UPGRADE.md](UPGRADE.md) before updating from version 1.
+### Fixed
+
+- Remove links to an upgrade guide that does not exist.
+- Shorten the README and install the package from Packagist.
+
+## 2.0.0 - 2026-12-28
 
 ### Changed
 
